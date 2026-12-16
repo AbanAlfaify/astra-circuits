@@ -6,10 +6,10 @@ import { pathFor, terminals } from '../src/geometry'
 import type { SimResult } from '../src/types'
 
 async function run(name: string, edits: Record<string, Record<string, number>> = {}) {
-  const design = structuredClone(advanced.find(e => e.design.name === name)?.design)
+  const design = structuredClone(advanced.find((e) => e.design.name === name)?.design)
   assert.ok(design, name)
   for (const [id, values] of Object.entries(edits)) {
-    const part = design.parts.find(p => p.id === id)
+    const part = design.parts.find((p) => p.id === id)
     assert.ok(part, id)
     for (const key of Object.keys(values)) assert.ok(key in part.values, key)
     Object.assign(part.values, values)
@@ -28,7 +28,10 @@ async function run(name: string, edits: Record<string, Record<string, number>> =
 }
 
 function near(value: number, target: number, tolerance: number) {
-  assert.ok(Math.abs(value - target) <= tolerance, 'Expected ' + target + ' ± ' + tolerance + ', got ' + value)
+  assert.ok(
+    Math.abs(value - target) <= tolerance,
+    'Expected ' + target + ' ± ' + tolerance + ', got ' + value,
+  )
 }
 
 function span(values: Float64Array) {
@@ -37,7 +40,7 @@ function span(values: Float64Array) {
 
 test('all example pins are connected and wires meet only at terminals', () => {
   for (const { design } of advanced) {
-    const wired = new Set(design.wires.flatMap(w => [w.from, w.to]))
+    const wired = new Set(design.wires.flatMap((w) => [w.from, w.to]))
     const occupied = new Set<string>()
     function mark(x: number, y: number) {
       const key = x + ',' + y
@@ -52,8 +55,10 @@ test('all example pins are connected and wires meet only at terminals', () => {
     for (const wire of design.wires) {
       const points = pathFor(design, wire)
       for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1], b = points[i]
-        const dx = b.x - a.x, dy = b.y - a.y
+        const a = points[i - 1],
+          b = points[i]
+        const dx = b.x - a.x,
+          dy = b.y - a.y
         assert.ok((dx === 0) !== (dy === 0), design.name + ' invalid segment on ' + wire.id)
         for (let j = i === 1 ? 1 : 0; j < Math.abs(dx || dy); j++) {
           mark(a.x + j * Math.sign(dx), a.y + j * Math.sign(dy))
@@ -85,22 +90,24 @@ test('the transistor switches LED current for the selected fraction of each cycl
     for (let i = 1; i < axis.length; i++) {
       if (currents.D1[i] > 1e-3) on += axis[i] - axis[i - 1]
     }
-    near(100 * on / axis[axis.length - 1], duty, 3)
+    near((100 * on) / axis[axis.length - 1], duty, 3)
   }
 })
 
 test('either staircase switch changes the LED state', async () => {
-  for (const a of [0, 1]) for (const b of [0, 1]) {
-    const edits = a === 1 && b === 0 ? undefined : { S1: { position: a }, S2: { position: b } }
-    const result = await run('Staircase switches', edits)
-    near(result.voltages['U1:2'][0], a === b ? 0 : 5, 0.1)
-    assert.equal(result.currents.D1[0] > 1e-3, a !== b)
-  }
+  for (const a of [0, 1])
+    for (const b of [0, 1]) {
+      const edits = a === 1 && b === 0 ? undefined : { S1: { position: a }, S2: { position: b } }
+      const result = await run('Staircase switches', edits)
+      near(result.voltages['U1:2'][0], a === b ? 0 : 5, 0.1)
+      assert.equal(result.currents.D1[0] > 1e-3, a !== b)
+    }
 })
 
 test('the MOSFET pulls the drain low only with enough gate voltage', async () => {
   const { voltages } = await run('MOSFET inverter')
-  const gate = voltages['M1:1'], drain = voltages['TP1:0']
+  const gate = voltages['M1:1'],
+    drain = voltages['TP1:0']
   assert.ok(drain[gate.indexOf(Math.min(...gate))] > 4.9)
   assert.ok(drain[gate.indexOf(Math.max(...gate))] < 0.5)
   const shifted = await run('MOSFET inverter', { V1: { offset: -1.5 } })
@@ -115,7 +122,8 @@ test('the half adder adds all four input combinations and equal inputs always gi
       // Ignore switching edges spaced in 5 ms increments.
       const phase = axis[i] % 0.005
       if (phase < 0.0001 || phase > 0.0049) continue
-      const a = Number(voltages['V1:0'][i] > 2.5), b = Number(voltages['V2:0'][i] > 2.5)
+      const a = Number(voltages['V1:0'][i] > 2.5),
+        b = Number(voltages['V2:0'][i] > 2.5)
       seen.add(String(a) + b)
       near(voltages['U1:2'][i], 5 * (a ^ b), 0.1)
       near(voltages['U2:2'][i], 5 * (a & b), 0.1)
@@ -134,7 +142,7 @@ test('the bridge rectifies both half cycles and the larger capacitor reduces rip
     near(Math.abs(peak), 6, 0.01)
     near(output[input.indexOf(peak)], 4.5, 1)
   }
-  const ripple = (r: SimResult) => span(r.voltages['R1:0'].slice(r.axis.findIndex(t => t > 0.02)))
+  const ripple = (r: SimResult) => span(r.voltages['R1:0'].slice(r.axis.findIndex((t) => t > 0.02)))
   assert.ok(ripple(smooth) < 0.5 * ripple(plain))
 })
 
