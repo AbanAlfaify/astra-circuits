@@ -133,15 +133,22 @@ export function parseProject(json: string): Design {
   }
   return validate(data)
 }
-export function shareHash(design: Design) {
+const boardSuffix = '&view=3d'
+const payload = (hash: string) => (hash.endsWith(boardSuffix) ? hash.slice(0, -boardSuffix.length) : hash)
+export function shareHash(design: Design, board = false) {
   const bytes = zlibSync(strToU8(JSON.stringify(validate(design))), { level: 9 })
   if (bytes.length > 23000) throw Error('This circuit is too large for a link. Share its JSON file instead.')
   let str = ''
   for (const b of bytes) str += String.fromCharCode(b)
-  return '#c=' + btoa(str).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+  return (
+    '#c=' +
+    btoa(str).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '') +
+    (board ? boardSuffix : '')
+  )
 }
 export function fromHash(hash: string) {
   if (!hash.startsWith('#c=')) return
+  hash = payload(hash)
   try {
     if (hash.length > 32000 || !/^#c=[\w-]+$/.test(hash)) throw Error()
     const b = atob(hash.slice(3).replaceAll('-', '+').replaceAll('_', '/'))
@@ -231,16 +238,29 @@ export function deleteProject(id: string) {
   }
   temporary.delete(id)
 }
-export function start(): { record: Project; message?: string; shared?: boolean } {
+type Opening = { record: Project; message?: string; board?: boolean }
+export function linkedProject(hash: string): Opening | undefined {
+  const board = hash.endsWith(boardSuffix)
+  if (hash.startsWith('#example=')) {
+    const name = payload(hash).slice(9)
+    const e = examples.find((ex) => encodeURIComponent(ex.design.name) === name)
+    if (e) return { record: project(e.design, e.design.name), board }
+    return
+  }
+  const shared = fromHash(hash)
+  if (shared)
+    return {
+      record: project(shared),
+      board,
+      message: 'Opened a shared copy. Your other projects are still on this device.',
+    }
+}
+
+export function start(): Opening {
   let message: string | undefined
   try {
-    const shared = fromHash(location.hash)
-    if (shared)
-      return {
-        record: project(shared),
-        message: 'Opened a shared copy. Your other projects are still on this device.',
-        shared: true,
-      }
+    const linked = linkedProject(location.hash)
+    if (linked) return linked
   } catch (e) {
     message = (e as Error).message
   }

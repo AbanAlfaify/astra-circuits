@@ -46,7 +46,7 @@ import {
 } from './editor'
 import { blank, examples, type Example } from './examples'
 import { terminalAt } from './geometry'
-import { fromHash, parseProject, project, saveProject, sizeLimit, start, type Project } from './projects'
+import { linkedProject, parseProject, project, saveProject, sizeLimit, start, type Project } from './projects'
 import { levelsFor } from './signals'
 import type { Channel, Design, Kind, Part, Point, Wire } from './types'
 import { useCursor, useSimulation } from './useSimulation'
@@ -74,15 +74,6 @@ type Drawer = 'library' | 'inspector' | null
 const mobile = () => matchMedia('(max-width: 1039px)').matches
 const readable = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that change.')
 const blankExample = () => blank('Untitled circuit')
-function fromExample(hash: string): Project | undefined {
-  if (!hash.startsWith('#example=')) return
-  const e = examples.find((ex) => encodeURIComponent(ex.design.name) === hash.slice(9))
-  if (e) return project(e.design, e.design.name)
-}
-function initialState() {
-  const record = fromExample(location.hash)
-  return record ? { record, shared: false, message: '' } : start()
-}
 function clearFragment() {
   if (location.hash.startsWith('#c=') || location.hash.startsWith('#example=')) {
     history.replaceState(null, '', location.pathname + location.search)
@@ -90,13 +81,13 @@ function clearFragment() {
 }
 
 function App() {
-  const [initial] = useState(initialState)
+  const [initial] = useState(start)
   const [record, setRecord] = useState(initial.record)
   const [historyStack, dispatch] = useReducer(reduce, initial.record.design, timeline)
   const { current: d, past, future } = historyStack
   const [saved, saveStatus] = useState(true)
   const [selected, setSelected] = useState<string | null>(null)
-  const [view, setView] = useState<View>('schematic')
+  const [view, setView] = useState<View>(initial.board ? 'board' : 'schematic')
   const [drawer, setDrawer] = useState<Drawer>(null)
   const [dialog, show] = useState<Dialog>(null)
   const [tool, setTool] = useState<Tool>('select')
@@ -174,10 +165,10 @@ function App() {
     if (mobile()) setDrawer('library')
     if (searchNow) search((k) => k + 1)
   }
-  const open = (next: Project) => {
+  const open = (next: Project, board = false) => {
     clearFragment()
     if (!saved) message('Projects are in this tab only. Download a JSON copy before reloading.')
-    changeView('schematic')
+    changeView(board ? 'board' : 'schematic')
     setSelected(null)
     seek(0.137)
     setScope('normal')
@@ -200,9 +191,8 @@ function App() {
   useEffect(() => {
     function hashChange() {
       try {
-        const shared = fromHash(location.hash)
-        const incoming = shared ? project(shared) : fromExample(location.hash)
-        if (incoming) open(incoming)
+        const incoming = linkedProject(location.hash)
+        if (incoming) open(incoming.record, incoming.board)
       } catch (e) {
         message(readable(e))
       }
@@ -666,7 +656,12 @@ function App() {
                 </Icon>
               </div>
             )}
-            {view === 'board' && <div className="orbit-hint">Drag to orbit · Shift to pan</div>}
+            {view === 'board' && (
+              <div className="orbit-hint">
+                Drag to orbit<span className="orbit-mouse"> · Shift to pan</span>
+                <span className="orbit-touch"> · Pinch to zoom</span>
+              </div>
+            )}
             {p && !drawer && (
               <button className="selected-part" onClick={() => setDrawer('inspector')}>
                 {p.id} · {catalog[p.kind].title}
@@ -775,7 +770,7 @@ function App() {
         </Modal>
       )}
       {dialog === 'guide' && <Guide close={close} examples={gallery} />}
-      {dialog === 'share' && <Sharing design={d} close={close} />}
+      {dialog === 'share' && <Sharing design={d} board={view === 'board'} close={close} />}
       {dialog &&
         typeof dialog === 'object' &&
         ('channel' in dialog ? (

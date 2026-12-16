@@ -4,16 +4,18 @@
 
 Build a circuit from 46 parts, test it with ngspice in your browser and see the same design on a 3D board. Start with a blank grid or take apart any of the 18 examples. No account or installation required.
 
+[![A 555 timer driving a blinking LED in the 3D workbench](public/preview.jpg)](https://circuits.alfaify.dev/#example=Blinking%20LED&view=3d)
+
 ## Try it in 30 seconds
 
 1. Open [First light](https://circuits.alfaify.dev/#example=First%20light). A 5 V battery powers a green LED through a switch and a resistor.
 2. Double-click **S1**, or select it and set the switch to **Open**. The LED goes dark. The current drops from about 8.54 mA to a few nanoamps.
-3. Close the switch. Select **R1** and increase its resistance from 330 Ω to 2 kΩ. The current falls to about 1.35 mA.
+3. Close the switch. Select **R1** and increase its resistance from 330 Ω to 2 kΩ. Type `2k` and press Enter. The current falls to about 1.48 mA.
 4. Choose **3D board**. Orbit the board, select the resistor and change its value again. The LED and measurements update together.
 
 | Experiment | What to try |
 | --- | --- |
-| [Blinking LED](https://circuits.alfaify.dev/#example=Blinking%20LED) | Press **Run**, then change R2 from 10 kΩ to 22 kΩ. Count the flashes over the same time span. |
+| [Blinking LED](https://circuits.alfaify.dev/#example=Blinking%20LED&view=3d) | Press **Run**, then change R2 from 10 kΩ to 22 kΩ. The LED slows from about 5.84 to 2.96 flashes per simulated second. |
 | [Voltage divider](https://circuits.alfaify.dev/#example=Voltage%20divider) | Double R2 to 2 kΩ. The midpoint moves from 2.50 V to 3.33 V. |
 | [Low-pass filter](https://circuits.alfaify.dev/#example=Low-pass%20filter) | Move the cursor to about 1.59 kHz and compare magnitude and phase. |
 | [Binary half adder](https://circuits.alfaify.dev/#example=Binary%20half%20adder) | Set both inputs to 100 Hz and watch the sum and carry signals. |
@@ -25,7 +27,7 @@ Build a circuit from 46 parts, test it with ngspice in your browser and see the 
 - Connect two terminal dots. Tap the grid between them to add bends. End a wire on another wire to create a junction. A crossing alone leaves the wires separate. Include a ground symbol. All grounds share a node.
 - Choose **DC** for steady values, **Time** for an oscilloscope or **AC sweep** for small-signal frequency response. The solver runs after electrical edits. **Run** replays a solved interval over six seconds. The audio control plays samples at signal speed.
 - Probe a pin or wire. Add up to four channels for voltage, voltage difference or current. Download the readings as CSV or the generated ngspice netlist as a `.cir` file.
-- Use **Share** to copy an editable snapshot. The design is encoded in the link. Anyone with that link can read the design. Use JSON for large projects, backups or moving to another browser.
+- Use **Share** to copy an editable snapshot. Open the 3D board before sharing to start the recipient in that view. The design is encoded in the link. Anyone with that link can read the design. Use JSON for large projects, backups or moving to another browser.
 
 Projects autosave in local browser storage. When storage is blocked or full, the workbench keeps the current session in memory. Download a copy before leaving. No server stores the circuits.
 

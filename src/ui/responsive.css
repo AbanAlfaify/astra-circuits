@@ -769,3 +769,68 @@
     touch-action: pan-y;
   }
 }
+
+.orbit-touch {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 680px) {
+  .orbit-mouse {
+    display: none;
+  }
+  .orbit-touch {
+    display: inline;
+  }
+}
+.stats {
+  container-type: inline-size;
+}
+@container (max-width: 535px) {
+  .stats table,
+  .stats tbody {
+    display: block;
+  }
+  .stats table {
+    white-space: normal;
+  }
+  .stats thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stats tr {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    border-top: 1px solid #315056;
+    padding: 6px 0;
+  }
+  .stats table[data-mode='ac'] tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stats td {
+    border: 0;
+    text-align: left;
+    padding: 0;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .stats td:first-child {
+    grid-column: 1 / -1;
+    font:
+      700 12px/1.2 Manrope,
+      sans-serif;
+  }
+  .stats td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    font:
+      600 11px/1.4 Manrope,
+      sans-serif;
+    color: #abc8cd;
+  }
+  .stats button {
+    margin-top: 3px;
+  }
+}

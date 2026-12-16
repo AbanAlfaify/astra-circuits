@@ -281,6 +281,7 @@ test('a crystal passes more current at its motional series resonance than off re
 
 test('555 astable approaches ln(2) × (RA + 2RB) × C and slows when RB increases', async () => {
   const c = structuredClone(blinker.design)
+  c.analysis.duration = 0.6 // Fixed reference interval independent of the example's display window.
   const r = await simulate(c, c.analysis)
   const v = r.voltages['U1:2']
   const rise = r.axis.filter((_, i) => v[i] > 2.5 && v[i - 1] <= 2.5)

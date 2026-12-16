@@ -191,7 +191,7 @@ export function Scope({
             </div>
             {details ? (
               <div className="stats">
-                <table>
+                <table data-mode={mode}>
                   <thead>
                     <tr>
                       <th>Channel</th>
@@ -201,7 +201,9 @@ export function Scope({
                         <>
                           <th>RMS</th>
                           <th>Mean</th>
-                          <th title="Estimate from positive mid-level crossings">Rate ≈</th>
+                          <th title="Estimated after the first interval. At least three rising edges are needed.">
+                            Rate ≈
+                          </th>
                         </>
                       ) : (
                         <>
@@ -215,23 +217,32 @@ export function Scope({
                     {traces.map((t, i) => (
                       <tr key={i}>
                         <td style={{ color: colors[i] }}>{channels[i]}</td>
-                        <td>{format(t.min, t.unit)}</td>
-                        <td>{format(t.max, t.unit)}</td>
+                        <td data-label="Min">{format(t.min, t.unit)}</td>
+                        <td data-label="Max">{format(t.max, t.unit)}</td>
                         {t.imag ? (
                           <>
-                            <td>
+                            <td data-label="Amplitude">
                               {format(
                                 Math.hypot(t.real[index], t.imag[index]),
                                 d.channels[i].current ? 'A' : 'V',
                               )}
                             </td>
-                            <td>{format((Math.atan2(t.imag[index], t.real[index]) * 180) / Math.PI, '°')}</td>
+                            <td data-label="Phase">
+                              {format((Math.atan2(t.imag[index], t.real[index]) * 180) / Math.PI, '°')}
+                            </td>
                           </>
                         ) : (
                           <>
-                            <td>{format(t.rms, t.unit)}</td>
-                            <td>{format(t.mean, t.unit)}</td>
-                            <td>{t.freq ? format(t.freq, 'Hz') : '—'}</td>
+                            <td data-label="RMS">{format(t.rms, t.unit)}</td>
+                            <td data-label="Mean">{format(t.mean, t.unit)}</td>
+                            <td
+                              data-label="Rate ≈"
+                              title={
+                                t.freq ? undefined : 'No repeating signal detected. Try a longer duration.'
+                              }
+                            >
+                              {t.freq ? format(t.freq, 'Hz') : '—'}
+                            </td>
                           </>
                         )}
                       </tr>

@@ -246,7 +246,15 @@ export function Parameter({
       )}
     </div>
   ) : (
-    <NumberField {...f} value={value} onChange={onChange} stepper />
+    <NumberField
+      label={f.label}
+      min={f.min}
+      max={f.max}
+      unit={f.unit}
+      value={value}
+      onChange={onChange}
+      stepper
+    />
   )
   const adjustable = f.step || f.key === 'temperature' || f.key === 'lux'
   return (

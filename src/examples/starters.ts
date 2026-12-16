@@ -34,10 +34,10 @@ const node = (n: number, x: number, y: number) => p('junction', 'J' + n, x, y)
 export const blinker: Example = {
   group: 'Basics',
   summary: 'Watch a 555 timer switch an LED as the capacitor charges and discharges.',
-  tryIt: 'Change R2 from 10 kΩ to 22 kΩ. Count how many flashes fit in the same time.',
+  tryIt: 'Change R2 from 10 kΩ to 22 kΩ. Count the flashes in one simulated second.',
   design: {
     ...blank('Blinking LED'),
-    analysis: { ...defaultAnalysis, duration: 0.6 },
+    analysis: { ...defaultAnalysis, duration: 1 },
     parts: [
       p('battery', 'BT1', -25, 0, { voltage: 5 }, 90),
       p('timer', 'U1', 2, 0),

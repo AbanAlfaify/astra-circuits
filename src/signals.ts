@@ -49,8 +49,15 @@ export function summarize(axis: Float64Array, v: Float64Array) {
   let min = Infinity,
     max = -Infinity,
     sum = 0,
-    sq = 0
+    sq = 0,
+    lateMin = Infinity,
+    lateMax = -Infinity
+  const halfway = (axis[0] + axis.at(-1)!) / 2
   for (let i = 0; i < v.length; i++) {
+    if (axis[i] >= halfway) {
+      lateMin = Math.min(lateMin, v[i])
+      lateMax = Math.max(lateMax, v[i])
+    }
     min = Math.min(min, v[i])
     max = Math.max(max, v[i])
     if (i > 0) {
@@ -64,15 +71,19 @@ export function summarize(axis: Float64Array, v: Float64Array) {
   const t = axis.at(-1)! - axis[0]
   const mean = t ? sum / t : v[0],
     rms = t ? Math.sqrt(sq / t) : Math.abs(v[0])
-  // Use hysteresis and the last complete cycles to reject startup and small noise.
+  // A timing capacitor starts at zero but then oscillates well above zero.
+  // Use the later voltage range for crossings only, keeping the full record
+  // for extrema and integrals. Discard the first interval to exclude startup.
+  const span = lateMax - lateMin
+  const mid = lateMin + span * 0.5
+  if (span <= Math.max(1e-10, (max - min) * 0.01)) return { min, max, mean, rms, freq: 0 }
   let rise = -1,
     armed = false,
     cycles = 0,
     interval = 0,
     initialPeriod = 0
-  const mid = min + (max - min) * 0.5
   for (let i = 1; i < v.length; i++) {
-    if (v[i - 1] < mid - (max - min) * 0.12) armed = true
+    if (v[i - 1] < mid - span * 0.12) armed = true
     if (armed && v[i] >= mid && v[i - 1] < mid) {
       const x = axis[i - 1] + ((mid - v[i - 1]) / (v[i] - v[i - 1])) * (axis[i] - axis[i - 1])
       if (rise >= 0) {
@@ -84,11 +95,7 @@ export function summarize(axis: Float64Array, v: Float64Array) {
       armed = false
     }
   }
-  if (cycles > 1) {
-    interval -= initialPeriod
-    cycles--
-  }
-  return { min, max, mean, rms, freq: cycles && max - min > 1e-10 ? cycles / interval : 0 }
+  return { min, max, mean, rms, freq: cycles > 1 ? (cycles - 1) / (interval - initialPeriod) : 0 }
 }
 export type Trace = ReturnType<typeof trace>
 export function trace(r: SimResult, c: Channel, phase = false) {
@@ -225,12 +232,14 @@ export function audioLoop(d: Design, r: SimResult, ch: Channel) {
   const hz = source?.kind === 'am' ? source.values.message : source?.values.frequency
   let rate = 48000,
     skip = 0
-  if (hz && hz >= 20 && hz <= 20000 && end * hz >= 2 - 1e-7) {
+  if (hz && hz >= 20 && hz <= 20000 && end * hz >= 1 - 1e-7 && end * 48000 >= 8) {
     const seconds = Math.min(end * (source?.kind === 'am' ? 0.5 : 0.85), 8)
     const cycles = Math.max(1, Math.floor(seconds * hz + 1e-7))
-    const duration = cycles / hz
+    // For very short traces trimming startup can discard the second cycle.
+    // Prefer the full cycles available, then resample to at least eight bins.
+    const duration = Math.round((cycles / hz) * 48000) < 8 ? Math.floor(end * hz + 1e-7) / hz : cycles / hz
     skip = Math.max(0, end - duration)
-    rate = Math.round(duration * 48000) / duration
+    rate = Math.max(8, Math.round(duration * 48000)) / duration
   }
   const samples = renderAudio(r.axis, signal(r, ch), ch.current ? 'A' : 'V', rate, skip)
   return { samples, playbackRate: rate / 48000 }

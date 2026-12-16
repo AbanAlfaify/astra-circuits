@@ -103,6 +103,26 @@ test(
       await settle()
       assert.equal(current(), on)
       console.log(`Switch ${on} to ${off} to ${current()}`)
+      const resistor = document.querySelector('[data-part="R1"]')!
+      await act(() => {
+        resistor.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      })
+      const input = document.querySelector<HTMLInputElement>('.number-control input')!
+      assert.equal(input.value, '330')
+      // The same suffix entry used in the first experiment in the README.
+      await act(() => {
+        input.focus()
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
+        setter.call(input, '2k')
+        input.dispatchEvent(new window.Event('input', { bubbles: true }))
+      })
+      await act(() => {
+        input.blur()
+      })
+      await settle()
+      assert.equal(current(), '1.483 mA')
+      assert.equal(input.value, '2')
+      assert.equal(document.querySelector<HTMLSelectElement>('[aria-label="Resistance unit"]')!.value, '1000')
     } finally {
       await act(() => root.unmount())
       window.close()

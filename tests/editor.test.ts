@@ -15,7 +15,7 @@ import {
 } from '../src/editor'
 import { makePart, paletteOrder } from '../src/catalog'
 import { pathFor, pinAt } from '../src/geometry'
-import { fromHash, shareHash, validate, parseProject } from '../src/projects'
+import { linkedProject, fromHash, shareHash, validate, parseProject } from '../src/projects'
 import { format, parseNumber } from '../src/units'
 import { examples, blank } from '../src/examples'
 import { blinker, divider } from '../src/examples/starters'
@@ -34,6 +34,22 @@ test('all gallery entries have an image and every example survives file and shar
     assert.deepEqual(parseProject(JSON.stringify(design)), design)
   }
 })
+test('open links in the chosen view while keeping older schematic snapshots intact', () => {
+  const edited = structuredClone(divider.design)
+  edited.parts.find((p) => p.id === 'R2')!.values.resistance = 2000
+  const basic = shareHash(edited)
+  const board = shareHash(edited, true)
+  assert.deepEqual(fromHash(board), edited)
+  assert.deepEqual(linkedProject(board)?.record.design, edited)
+  assert.equal(linkedProject(board)?.board, true)
+  assert.equal(linkedProject(basic)?.board, false)
+  assert.equal(linkedProject('#example=Blinking%20LED&view=3d')?.record.example, 'Blinking LED')
+  assert.equal(linkedProject('#example=Blinking%20LED&view=3d')?.board, true)
+  assert.equal(linkedProject('#example=AM%20radio')?.board, false)
+  assert.equal(linkedProject('#example=missing&view=3d'), undefined)
+  assert.throws(() => linkedProject(board + '&view=3d'), /incomplete/)
+})
+
 test('malformed project, missing pins, modified payload and impossible component values are rejected', () => {
   const d = divider.design
   assert.throws(() => parseProject('{"version":'), /JSON/)

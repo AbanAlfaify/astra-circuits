@@ -276,19 +276,19 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
-export function Sharing({ design: d, close }: { design: Design; close: () => void }) {
+export function Sharing({ design: d, board, close }: { design: Design; board: boolean; close: () => void }) {
   const info = useMemo(() => {
     try {
-      return { link: location.origin + location.pathname + shareHash(d) }
+      return { link: location.origin + location.pathname + shareHash(d, board) }
     } catch (e) {
       return { message: (e as Error).message }
     }
-  }, [d])
+  }, [d, board])
   return (
     <Modal title="Share circuit" close={close}>
       <p className="subhead">
         Anyone with this link can open an editable copy of <b>{d.name}</b>. It includes the project name,
-        parts, wiring and measurements setup.
+        parts, wiring and measurement setup. It opens in {board ? '3D board view' : 'schematic view'}.
       </p>
       {info.link ? (
         <div className="copy-field">

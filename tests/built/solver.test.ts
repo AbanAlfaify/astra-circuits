@@ -47,7 +47,9 @@ test('a filter sweep transfers real and imaginary components at the cutoff', asy
   )
 })
 test('the production timer and AM receiver transfer finite transient and audio data', async () => {
-  const { result: r, error } = await run(blinker.design)
+  const timer = structuredClone(blinker.design)
+  timer.analysis.duration = 0.6
+  const { result: r, error } = await run(timer)
   assert.ok(r, error)
   const y = r.currents.D1
   const edges = y.filter((v, i) => i > 0 && v > 0.004 && y[i - 1] < 0.004)
