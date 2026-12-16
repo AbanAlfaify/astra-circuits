@@ -448,7 +448,10 @@ export function Schematic(props: SchematicProps) {
           changeTool('select')
         }}
         onDoubleClick={(e) => {
-          const target = readTarget(e.target)
+          if (tool !== 'select' || placing || draft) return
+          // Captured pointer events target the root SVG. Hit-test the release
+          // position so the switch underneath still receives its shortcut.
+          const target = readTarget(document.elementFromPoint(e.clientX, e.clientY))
           const p = d.parts.find((p) => p.id === target.part)
           if (p) quick(p)
           else if (!target.pin && !target.wire && !draft && !placing) reset()

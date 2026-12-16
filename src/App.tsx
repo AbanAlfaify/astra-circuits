@@ -127,13 +127,9 @@ function App() {
 
   useEffect(() => {
     document.title = d.name + ' · Astra Circuits'
-    try {
-      saveProject({ ...record, design: d, updated: Date.now() })
-      saveStatus(true)
-      clearFragment()
-    } catch {
-      saveStatus(false)
-    }
+    const persisted = saveProject({ ...record, design: d, updated: Date.now() })
+    saveStatus(persisted)
+    if (persisted) clearFragment()
   }, [record, d])
 
   useEffect(() => {
@@ -179,10 +175,8 @@ function App() {
     if (searchNow) search((k) => k + 1)
   }
   const open = (next: Project) => {
-    if (!saved && record.design !== d) {
-      message('Browser storage is unavailable. Export this project before switching.')
-      return
-    }
+    clearFragment()
+    if (!saved) message('Projects are in this tab only. Download a JSON copy before reloading.')
     changeView('schematic')
     setSelected(null)
     seek(0.137)
@@ -498,10 +492,10 @@ function App() {
           </button>
           <span
             className={'save-state' + (!saved ? ' failed' : '')}
-            title={saved ? 'Saved on this device' : 'Autosave unavailable. Export your project.'}
+            title={saved ? 'Saved on this device' : 'Kept in this tab only. Download a JSON copy.'}
           >
             {saved ? <Check /> : <CircleAlert />}
-            {saved ? 'Saved' : 'Unsaved'}
+            {saved ? 'Saved' : 'Tab only'}
           </span>
           <div className="history">
             <Icon title="Undo" onClick={() => undo()} disabled={!past.length}>

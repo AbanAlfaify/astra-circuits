@@ -171,11 +171,26 @@ export const project = (design: Design, example?: string): Project => ({
   updated: Date.now(),
   example,
 })
+// Retain unsaved designs in the tab if storage is blocked or at quota.
+// A newer in-memory copy always wins over an older persisted revision.
+const temporary = new Map<string, Project>()
+
+export const displayName = (s: string) => s.replace(/[\x00-\x1f\x7f]/g, ' ').trim()
+export function serialize(design: Design) {
+  return JSON.stringify(validate(design))
+}
 export function saveProject(p: Project) {
-  const json = JSON.stringify(p)
-  check(json.length <= sizeLimit, 'Circuit too large to autosave. Download a copy.')
-  localStorage.setItem(key + p.id, json)
-  localStorage.setItem(active, p.id)
+  try {
+    const json = JSON.stringify({ ...p, design: validate(p.design) })
+    check(json.length <= sizeLimit, 'Circuit too large to autosave. Download a copy.')
+    localStorage.setItem(key + p.id, json)
+    localStorage.setItem(active, p.id)
+    temporary.delete(p.id)
+    return true
+  } catch {
+    temporary.set(p.id, p)
+    return false
+  }
 }
 function loadProject(id: string): Project | undefined {
   const json = localStorage.getItem(key + id)
@@ -189,21 +204,32 @@ function loadProject(id: string): Project | undefined {
   }
 }
 export function listProjects() {
-  const projects: Project[] = []
-  for (let i = 0; i < localStorage.length; i++) {
-    const storageKey = localStorage.key(i)
-    if (!storageKey?.startsWith(key)) continue
-    try {
-      const p = loadProject(storageKey.slice(key.length))
-      if (p) projects.push(p)
-    } catch {
-      /* Keep damaged entries isolated from readable projects. */
+  const projects = new Map(temporary)
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const storageKey = localStorage.key(i)
+      if (!storageKey?.startsWith(key)) continue
+      const id = storageKey.slice(key.length)
+      if (projects.has(id)) continue
+      try {
+        const p = loadProject(id)
+        if (p) projects.set(id, p)
+      } catch {
+        /* An unreadable entry must not hide other projects. */
+      }
     }
+  } catch {
+    /* Storage can be completely disabled. Keep this tab usable. */
   }
-  return projects.sort((a, b) => b.updated - a.updated)
+  return [...projects.values()].sort((a, b) => b.updated - a.updated)
 }
 export function deleteProject(id: string) {
-  localStorage.removeItem(key + id)
+  try {
+    localStorage.removeItem(key + id)
+  } catch (error) {
+    if (!temporary.has(id)) throw error
+  }
+  temporary.delete(id)
 }
 export function start(): { record: Project; message?: string; shared?: boolean } {
   let message: string | undefined

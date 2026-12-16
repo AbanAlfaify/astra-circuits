@@ -422,6 +422,16 @@ export function PartGraphic({
           paintOrder="stroke"
           strokeLinejoin="round"
         >
+          {vertical !== 0 && (
+            <rect
+              x={box.h / 2 - 0.12}
+              y={-1.55}
+              width={Math.min(4.8, Math.max(2.4, fs * 0.6 * Math.max(name.length, p.id.length) + 0.7))}
+              height={3.15}
+              fill="transparent"
+              stroke="none"
+            />
+          )}
           <text x={x} y={y} fontSize={fs} fill={selected ? wire : ink} fontWeight="800">
             {p.id}
           </text>

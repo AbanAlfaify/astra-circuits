@@ -150,7 +150,7 @@ test('adaptive time steps yield the integral of a ramp and an audible 1 kHz tone
     ).every((a) => Math.abs(a) < 1e-9),
   )
 })
-test('transient cursor data and CSV come from the real worker calculation', async () => {
+test('transient cursor data and CSV come from the real SPICE calculation', async () => {
   const d = blinker.design,
     r = await simulate(d, d.analysis)
   const signal = trace(r, d.channels[0])

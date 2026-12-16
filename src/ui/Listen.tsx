@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, Volume2, X } from 'lucide-react'
 import type { Design, SimResult } from '../types'
-import { signal, renderAudio } from '../signals'
+import { audioLoop } from '../signals'
 import { channelName } from '../editor'
 import { Button, Icon, Slider } from './controls'
 
@@ -63,13 +63,7 @@ export function Listen({ design: d, result: r }: { design: Design; result: SimRe
     let ctx: AudioContext | undefined
     try {
       setWarning('')
-      const end = r.axis.at(-1)!
-      const am = d.parts.find((p) => p.kind === 'am')
-      const skip =
-        am && end * am.values.message >= 2
-          ? end - Math.max(1, Math.floor((end * am.values.message) / 2)) / am.values.message
-          : 0
-      const samples = renderAudio(r.axis, signal(r, c), c.current ? 'A' : 'V', 48000, skip)
+      const { samples, playbackRate } = audioLoop(d, r, c)
       const silent = !samples.some((v) => Math.abs(v) > 1e-5)
       if (silent) setWarning('This trace has little or no audible variation.')
       ctx = new AudioContext()
@@ -80,6 +74,7 @@ export function Listen({ design: d, result: r }: { design: Design; result: SimRe
       const source = ctx.createBufferSource()
       source.buffer = buffer
       source.loop = true
+      source.playbackRate.value = playbackRate
       source.connect(gain).connect(ctx.destination)
       track.current = { source, ctx, gain }
       source.start()

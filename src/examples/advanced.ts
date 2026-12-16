@@ -26,7 +26,7 @@ export const advanced: Example[] = [
     tryIt: 'Move P1 from 25% to 75% and watch the speaker signal grow.',
     design: circuit(
       'Volume knob',
-      { mode: 'tran', duration: 0.01 },
+      { mode: 'tran', duration: 0.025 },
       [
         { label: 'Wiper', positive: 'P1:2' },
         { label: 'Speaker', positive: 'SP1:0' },

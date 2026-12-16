@@ -20,7 +20,7 @@ import { pathBetween, pinRef, terminalAt } from '../geometry'
 import type { Channel, Design, Part, SimResult, Wire } from '../types'
 import type { Example } from '../examples'
 import { channelKey, replacePart, replaceWire, terminalLabel, type Edit } from '../editor'
-import { partReading } from '../signals'
+import { isBranch, partReading } from '../signals'
 import { format, partValue } from '../units'
 import { Button, Icon, Parameter } from './controls'
 import { Thumbnail } from './Library'
@@ -245,7 +245,7 @@ function PartInspector({
               {d.analysis.mode === 'op' ? 'DC' : d.analysis.mode === 'ac' ? 'AC' : 'Time'} <ChevronRight />
             </Button>
           </div>
-          {def.pins.length === 2 && (
+          {isBranch(p) && (
             <div className="reading-grid">
               <button
                 title="Measure across this part"
@@ -269,7 +269,7 @@ function PartInspector({
               )}
             </div>
           )}
-          {def.pins.length > 2 && (
+          {def.pins.length > 1 && !isBranch(p) && (
             <button className="link-line" onClick={() => measure({ positive: pinA, current: true })}>
               Current into {def.pins[0].name}
               <output>{reading?.amp !== undefined ? format(reading.amp, 'A') : '—'}</output>
@@ -311,7 +311,7 @@ function PartInspector({
           </div>
           <p className="hint">
             Pin voltages use ground as 0 V.{' '}
-            {def.pins.length === 2 ? 'Current is positive into ' + def.pins[0].name + '.' : ''}
+            {isBranch(p) ? 'Current is positive into ' + def.pins[0].name + '.' : ''}
           </p>
           {def.model && (
             <>

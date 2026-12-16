@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { simulate } from '../src/engine'
-import { advanced } from '../src/examples/advanced'
+import { examples } from '../src/examples'
 import { pathFor, terminals } from '../src/geometry'
 import type { SimResult } from '../src/types'
 
 async function run(name: string, edits: Record<string, Record<string, number>> = {}) {
-  const design = structuredClone(advanced.find((e) => e.design.name === name)?.design)
+  const design = structuredClone(examples.find((e) => e.design.name === name)?.design)
   assert.ok(design, name)
   for (const [id, values] of Object.entries(edits)) {
     const part = design.parts.find((p) => p.id === id)
@@ -39,7 +39,7 @@ function span(values: Float64Array) {
 }
 
 test('all example pins are connected and wires meet only at terminals', () => {
-  for (const { design } of advanced) {
+  for (const { design } of examples) {
     const wired = new Set(design.wires.flatMap((w) => [w.from, w.to]))
     const occupied = new Set<string>()
     function mark(x: number, y: number) {

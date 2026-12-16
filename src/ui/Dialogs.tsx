@@ -18,7 +18,15 @@ import { channelKey, terminalLabel } from '../editor'
 import { examples, type Example } from '../examples'
 import { terminals } from '../geometry'
 import { catalog } from '../catalog'
-import { deleteProject, download, listProjects, shareHash, type Project } from '../projects'
+import {
+  deleteProject,
+  displayName,
+  download,
+  listProjects,
+  serialize,
+  shareHash,
+  type Project,
+} from '../projects'
 import type { Design, Channel, Wire, Kind } from '../types'
 import { Thumbnail } from './Library'
 import { Button, Modal, Segments } from './controls'
@@ -59,7 +67,7 @@ export function Gallery({
   return (
     <Modal title="Examples" close={close} wide>
       <p className="subhead">
-        Open a working circuit and change any part. Your current project stays on this device.
+        Open a working circuit and change any part. You can return to your current project from My circuits.
       </p>
       <div className="gallery-filter">
         {groups.map((g) => (
@@ -106,7 +114,7 @@ export function Gallery({
 }
 
 function saveFile(d: Design) {
-  download(d.name + '.json', JSON.stringify(d, null, 2), 'application/json')
+  download(d.name + '.json', serialize(d), 'application/json')
 }
 export function Projects({
   current,
@@ -138,8 +146,8 @@ export function Projects({
     }
   })
   const save = () => {
-    if (name.trim()) {
-      rename(name.trim())
+    if (displayName(name)) {
+      rename(displayName(name))
       close()
     }
   }
@@ -160,7 +168,7 @@ export function Projects({
           />
           <Button
             className="bordered"
-            disabled={!name.trim() || name.trim() === current.design.name}
+            disabled={!displayName(name) || displayName(name) === current.design.name}
             onClick={save}
           >
             Rename
@@ -188,7 +196,7 @@ export function Projects({
       <p className="hint">
         {saved
           ? 'Autosaved in this browser. Download a JSON file to keep a separate copy.'
-          : 'Autosave is unavailable. Download a copy before leaving.'}
+          : 'Projects stay in this tab only. Download a copy before reloading or leaving.'}
       </p>
       <h3 className="recent-title">Other projects</h3>
       {message && <span role="alert">{message}</span>}
@@ -478,7 +486,7 @@ export function ChannelDialog({
     const channel: Channel = {
       positive: pos,
       ...(mode === 'i' ? { current: true } : neg ? { negative: neg } : {}),
-      ...(label.trim() ? { label: label.trim() } : {}),
+      ...(displayName(label) ? { label: displayName(label) } : {}),
     }
     if (d.channels.some((c, i) => index !== i && channelKey(c) === channelKey(channel)))
       return setError('That signal already has a channel.')

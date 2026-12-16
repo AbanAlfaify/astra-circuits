@@ -1,3 +1,4 @@
+import { catalog } from './catalog'
 import type { SimResult, Design, Channel, Part } from './types'
 import { channelName } from './editor'
 import { format } from './units'
@@ -105,6 +106,12 @@ export function trace(r: SimResult, c: Channel, phase = false) {
   return { data, real, imag, unit: label, ...summarize(r.axis, data) }
 }
 
+// A logic input and output have an implicit supply and ground, even on
+// two-pin symbols. Only a true two-terminal branch has power Vab * Ia.
+export function isBranch(p: Part) {
+  const def = catalog[p.kind]
+  return def.pins.length === 2 && def.category !== 'Logic'
+}
 export function partReading(p: Part, r: SimResult, i: number) {
   const id = p.id,
     a = id + ':0',
@@ -118,7 +125,7 @@ export function partReading(p: Part, r: SimResult, i: number) {
   const current = r.currents[id]?.[i]
   const amp =
     current === undefined ? undefined : ac ? Math.hypot(current, r.imaginaryCurrents![id][i]) : current
-  const power = amp === undefined || ac ? undefined : v * amp
+  const power = amp === undefined || ac || !isBranch(p) ? undefined : v * amp
   return { v, amp, power }
 }
 
@@ -205,4 +212,26 @@ export function csv(d: Design, r: SimResult) {
 }
 export function describeAxis(r: SimResult, i: number) {
   return r.mode === 'op' ? 'DC' : format(r.axis[i], r.mode === 'ac' ? 'Hz' : 's')
+}
+
+// A fixed-length loop containing a fractional number of cycles transposes a
+// tone. Preserve the pitch by selecting whole cycles of a single source and
+// compensating for rounding the playback buffer to an integer sample count.
+export function audioLoop(d: Design, r: SimResult, ch: Channel) {
+  if (r.mode !== 'tran') throw Error('Choose a time simulation to listen.')
+  const end = r.axis.at(-1)!
+  const sources = d.parts.filter((p) => ['am', 'sine', 'pulse', 'triangle', 'timer'].includes(p.kind))
+  const source = sources.length === 1 ? sources[0] : undefined
+  const hz = source?.kind === 'am' ? source.values.message : source?.values.frequency
+  let rate = 48000,
+    skip = 0
+  if (hz && hz >= 20 && hz <= 20000 && end * hz >= 2 - 1e-7) {
+    const seconds = Math.min(end * (source?.kind === 'am' ? 0.5 : 0.85), 8)
+    const cycles = Math.max(1, Math.floor(seconds * hz + 1e-7))
+    const duration = cycles / hz
+    skip = Math.max(0, end - duration)
+    rate = Math.round(duration * 48000) / duration
+  }
+  const samples = renderAudio(r.axis, signal(r, ch), ch.current ? 'A' : 'V', rate, skip)
+  return { samples, playbackRate: rate / 48000 }
 }
